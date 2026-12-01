@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cstdlib>
 #include <vector>
 
 // imports opencv
@@ -86,6 +87,9 @@ void funcaoImagemColorida(Mat imagemColorida) {
         }
     }
 
+    cout << "Vertices: " << grafoColorido.numeroVertices << endl;
+    cout << "Arestas: " << grafoColorido.arestas.size() << endl;
+
     int k = waitKey(0);
 }
 
@@ -100,11 +104,57 @@ void funcaoImagemEscalasCinza(Mat imagemEscalaCinza) {
     int pixelEscalaCinza = imagemEscalaCinza.at<uchar>(0, 0);
     cout << "pixel (0,0): " << pixelEscalaCinza << endl;
 
+    Grafo grafo;
+    grafo.numeroVertices = (imagemEscalaCinza.rows * imagemEscalaCinza.cols);
+
+    // Criar grafo com base na imagem
+    // Cada v é um pixel, e as arestas sao as adjacencias dos pixeis
+    // Percorre cada linha da imagem, do primeiro ao último pixel.
+    for (int linha = 0; linha < imagemEscalaCinza.rows; ++linha) {
+        // Percorre cada coluna da linha atual
+        for (int coluna = 0; coluna < imagemEscalaCinza.cols; ++coluna) {
+            // cada pixel da imagem é um v do grafo. Aqui criamos um ID para o vertice
+            const int vertice = linha * imagemEscalaCinza.cols + coluna;
+
+            // Obtém o valor do pixel atual em escala de cinza.
+            const uchar pixelAtual = imagemEscalaCinza.at<uchar>(linha, coluna);
+
+            // se tiver um pixel a direita cria uma aresta entre os dois pixels
+            if (coluna + 1 < imagemEscalaCinza.cols) {
+                const uchar pixelDireita = imagemEscalaCinza.at<uchar>(linha, coluna + 1);
+                grafo.arestas.push_back({
+                    vertice,
+                    vertice + 1,
+                    // O peso representa a diferença entre os valores de cinza dos pixels
+                    static_cast<double>(abs(
+                        static_cast<int>(pixelAtual) - static_cast<int>(pixelDireita)
+                    ))
+                });
+            }
+
+            // Se tiver um pixel abaixo cria uma aresta entre os dois pixels
+            if (linha + 1 < imagemEscalaCinza.rows) {
+                const uchar pixelAbaixo = imagemEscalaCinza.at<uchar>(linha + 1, coluna);
+                grafo.arestas.push_back({
+                    vertice,
+                    vertice + imagemEscalaCinza.cols,
+                    // calcula a diferença entre os valores de cinza do pixel atual e o de baixo
+                    static_cast<double>(abs(
+                        static_cast<int>(pixelAtual) - static_cast<int>(pixelAbaixo)
+                    ))
+                });
+            }
+        }
+    }
+
+    cout << "Vertices: " << grafo.numeroVertices << endl;
+    cout << "Arestas: " << grafo.arestas.size() << endl;
+
     int k = waitKey(0);
 }
 
 int main() {
-	string image_path = samples::findFile("images/simples3x3.png");
+	string image_path = samples::findFile("images/gato.jpg");
     Mat imagemColorida = imread(image_path, IMREAD_COLOR);
     Mat imagemEscalaCinza = imread(image_path, IMREAD_GRAYSCALE);
  
