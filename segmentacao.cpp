@@ -57,6 +57,87 @@ struct UnionFind {
     }
 };
 
+// junta duas metades ja ordenadas do vetor: [inicio, meio] e [meio + 1, fim]
+void intercalar(vector<Aresta>& vetor, vector<Aresta>& auxiliar, int inicio, int meio, int fim) {
+    // copia o trecho para o auxiliar, pois o vetor vai ser sobrescrito
+    for (int i = inicio; i <= fim; i++) {
+        auxiliar[i] = vetor[i];
+    }
+
+    int esquerda = inicio;
+    int direita = meio + 1;
+    int posicao = inicio;
+
+    // enquanto as duas metades tiverem arestas, pega a de menor peso
+    while (esquerda <= meio && direita <= fim) {
+        // em caso de empate pega a da esquerda, mantendo a ordem original
+        if (auxiliar[esquerda].peso <= auxiliar[direita].peso) {
+            vetor[posicao] = auxiliar[esquerda];
+            esquerda++;
+        } else {
+            vetor[posicao] = auxiliar[direita];
+            direita++;
+        }
+
+        posicao++;
+    }
+
+    // copia as arestas que sobraram na metade da esquerda
+    // as que sobram na direita ja estao na posicao correta do vetor
+    while (esquerda <= meio) {
+        vetor[posicao] = auxiliar[esquerda];
+        esquerda++;
+        posicao++;
+    }
+}
+
+// divide o vetor ao meio, ordena cada metade e depois junta as duas
+void mergeSort(vector<Aresta>& vetor, vector<Aresta>& auxiliar, int inicio, int fim) {
+    // um trecho vazio ou com apenas uma aresta ja esta ordenado
+    if (inicio >= fim) {
+        return;
+    }
+
+    int meio = inicio + (fim - inicio) / 2;
+
+    mergeSort(vetor, auxiliar, inicio, meio);
+    mergeSort(vetor, auxiliar, meio + 1, fim);
+    intercalar(vetor, auxiliar, inicio, meio, fim);
+}
+
+// ordena as arestas em ordem crescente de peso usando merge sort, O(E log E)
+vector<Aresta> ordenaCrescente(vector<Aresta> vetor) {
+    // criado uma unica vez e reaproveitado em todas as intercalacoes
+    vector<Aresta> auxiliar(vetor.size());
+
+    int ultimaPosicao = static_cast<int>(vetor.size()) - 1;
+    mergeSort(vetor, auxiliar, 0, ultimaPosicao);
+
+    return vetor;
+}
+
+Grafo kruskal(Grafo grafo) {
+    Grafo agm(grafo.numeroVertices);
+
+    UnionFind uf(grafo.numeroVertices);
+
+    vector<Aresta> arestasOrdenadas = ordenaCrescente(grafo.arestas);
+
+    for (const Aresta& aresta : arestasOrdenadas) {
+        if(uf.find(aresta.u) != uf.find(aresta.v)) {
+            agm.arestas.push_back(aresta);
+            uf.unir(aresta.u, aresta.v);
+        }
+
+        if(agm.arestas.size() == (grafo.numeroVertices-1)) {
+            break;
+        }
+    }
+
+    return agm;
+
+}
+
 vector<int> segmentarComQuaziFlatZones(Grafo grafo, double lambda) {
     UnionFind uf(grafo.numeroVertices);
 
@@ -201,8 +282,11 @@ void funcaoImagemColorida(Mat imagemColorida, double lambda) {
     cout << "Vertices: " << grafoColorido.numeroVertices << endl;
     cout << "Arestas: " << grafoColorido.arestas.size() << endl;
 
+    // executa kruskal para pegar a AGM
+    Grafo agmColorido = kruskal(grafoColorido);
+
     // chama a funcao de segmentacao
-    vector<int> rotulos = segmentarComQuaziFlatZones(grafoColorido, lambda);
+    vector<int> rotulos = segmentarComQuaziFlatZones(agmColorido, lambda);
 
     // verifica quantas regioes diferentes encontramos
     int qtdRegioesDiferentes = contarDiferentes(rotulos);
@@ -275,8 +359,11 @@ void funcaoImagemEscalasCinza(Mat imagemEscalaCinza, double lambda) {
     cout << "Vertices: " << grafo.numeroVertices << endl;
     cout << "Arestas: " << grafo.arestas.size() << endl;
 
+    // executa kruskal para pegar a AGM
+    Grafo agmEscalaCinza = kruskal(grafo);
+
     // chama a funcao de segmentacao
-    vector<int> rotulos = segmentarComQuaziFlatZones(grafo, lambda);
+    vector<int> rotulos = segmentarComQuaziFlatZones(agmEscalaCinza, lambda);
 
     // verifica quantas regioes diferentes encontramos
     int qtdRegioesDiferentes = contarDiferentes(rotulos);
@@ -303,9 +390,9 @@ int main() {
         return 1;
     }
 
-    // 10 ficou bom para colorida
+    // 21 ficou bom para colorida
     // 5 para preta e branco
-    double lambdaColorido = 10;
+    double lambdaColorido = 21;
     double lambdaPretoBranco = 5;
  
     funcaoImagemColorida(imagemColorida, lambdaColorido);
