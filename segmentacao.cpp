@@ -22,6 +22,41 @@ struct Grafo {
     vector<Aresta> arestas;
 };
 
+// estrutura para agruparmos vertices e podermos pesquisar a qual grupo um v pertence
+// inicialmente temos v grupos, cada grupo tendo o seu proprio vertice individual
+struct UnionFind {
+    vector<int> pai;
+
+    UnionFind(int n) {
+        pai.resize(n);
+
+        for (int i = 0; i < n; i++) {
+            pai[i] = i;
+        }
+    }
+
+
+    // consulta o grupo de u
+    int find(int u) {
+        // se for pai de si mesmo
+        if (pai[u] == u) {
+            return u;
+        }
+
+        return find(pai[u]);
+    }
+
+    // une dois v
+    void unir(int u, int v) {
+        int raizU = find(u);
+        int raizV = find(v);
+
+        if (raizU != raizV) {
+            pai[raizV] = raizU;
+        }
+    }
+};
+
 double calcularPesoColorido(Vec3b u, Vec3b v) {
     // Calcula a distância euclidiana entre as cores BGR: raiz quadrada da soma dos quadrados das diferenças de cada canal
     return sqrt(
@@ -90,6 +125,9 @@ void funcaoImagemColorida(Mat imagemColorida) {
     cout << "Vertices: " << grafoColorido.numeroVertices << endl;
     cout << "Arestas: " << grafoColorido.arestas.size() << endl;
 
+    // cria a estrutura que nos permite agrupar vertices
+    UnionFind uf(grafoColorido.numeroVertices);
+
     int k = waitKey(0);
 }
 
@@ -149,6 +187,9 @@ void funcaoImagemEscalasCinza(Mat imagemEscalaCinza) {
 
     cout << "Vertices: " << grafo.numeroVertices << endl;
     cout << "Arestas: " << grafo.arestas.size() << endl;
+
+    // cria a estrutura que nos permite agrupar vertices
+    UnionFind uf(grafo.numeroVertices);
 
     int k = waitKey(0);
 }
