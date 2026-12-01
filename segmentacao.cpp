@@ -57,6 +57,62 @@ struct UnionFind {
     }
 };
 
+vector<int> segmentarComQuaziFlatZones(Grafo grafo, double lambda) {
+    UnionFind uf(grafo.numeroVertices);
+
+    // Percorre todas as arestas do grafo
+    for (const Aresta& aresta : grafo.arestas) {
+
+        // Equação 1 do artigo. Verifica se o peso é menor que o limiar do lambda
+        if (aresta.peso < lambda) {
+            uf.unir(aresta.u, aresta.v);
+        }
+    }
+
+    // Identifica a componente de cada vértice
+    vector<int> rotulos(grafo.numeroVertices);
+
+    for (int i = 0; i < grafo.numeroVertices; i++) {
+        rotulos[i] = uf.find(i);
+    }
+
+    return rotulos;
+}
+
+Mat visualizarRotulos(vector<int> rotulos, int largura, int altura) {
+
+    // Cria uma imagem vazia
+    Mat imagemSegmentada(altura, largura, CV_8UC3);
+
+    // Vetor que armazena as cores associadas aos rotulos
+    vector<Vec3b> cores(rotulos.size());
+
+    // Gera cores aleatorias
+    for (int i = 0; i < rotulos.size(); i++) {
+        cores[i] = Vec3b(
+            rand() % 256,
+            rand() % 256,
+            rand() % 256
+        );
+    }
+
+    // Percorre todos os pixels
+    for (int linha = 0; linha < altura; linha++) {
+        for (int coluna = 0; coluna < largura; coluna++) {
+
+            int vertice = linha * largura + coluna;
+
+            // verifica qual o rotulo dquele vertice
+            int rotulo = rotulos[vertice];
+
+            // define a cor daquele pixel
+            imagemSegmentada.at<Vec3b>(linha, coluna) = cores[rotulo];
+        }
+    }
+
+    return imagemSegmentada;
+}
+
 double calcularPesoColorido(Vec3b u, Vec3b v) {
     // Calcula a distância euclidiana entre as cores BGR: raiz quadrada da soma dos quadrados das diferenças de cada canal
     return sqrt(
@@ -66,7 +122,27 @@ double calcularPesoColorido(Vec3b u, Vec3b v) {
     );
 }
 
-void funcaoImagemColorida(Mat imagemColorida) {
+int contarDiferentes(vector<int> rotulos) {
+    vector<int> encontrados;
+
+    for (int rotulo : rotulos) {
+        bool existe = false;
+        // verifica se o elemento ja tinha sido encontrado
+        for (int encontrado : encontrados) {
+            if (rotulo == encontrado) {
+                existe = true;
+            }
+        }
+        // se for a primeira vez sendo encontrado adiciona no vetor dos achados
+        if (!existe) {
+            encontrados.push_back(rotulo);
+        }
+    }
+
+    return encontrados.size();
+}
+
+void funcaoImagemColorida(Mat imagemColorida, double lambda) {
     imshow("Display window", imagemColorida);
 
     // pego a quantidade de linhas e colunas da imagem (pixeis)
@@ -125,13 +201,24 @@ void funcaoImagemColorida(Mat imagemColorida) {
     cout << "Vertices: " << grafoColorido.numeroVertices << endl;
     cout << "Arestas: " << grafoColorido.arestas.size() << endl;
 
-    // cria a estrutura que nos permite agrupar vertices
-    UnionFind uf(grafoColorido.numeroVertices);
+    // chama a funcao de segmentacao
+    vector<int> rotulos = segmentarComQuaziFlatZones(grafoColorido, lambda);
+
+    // verifica quantas regioes diferentes encontramos
+    int qtdRegioesDiferentes = contarDiferentes(rotulos);
+    cout << "Quantidade de regioes: " << qtdRegioesDiferentes << endl;
+
+    // Gera a imagem segmentada
+    Mat imagemSegmentada = visualizarRotulos(rotulos, imagemColorida.cols, imagemColorida.rows);
+    // Exibe a imagem segmentada
+    imshow("Imagem Colorida Segmentada", imagemSegmentada);
+    // Salva a imagem segmentada
+    imwrite("images/saida/segmentada_colorida.png", imagemSegmentada);
 
     int k = waitKey(0);
 }
 
-void funcaoImagemEscalasCinza(Mat imagemEscalaCinza) {
+void funcaoImagemEscalasCinza(Mat imagemEscalaCinza, double lambda) {
     imshow("Display window", imagemEscalaCinza);
     // pego a quantidade de linhas e colunas da imagem em preto e branco (pixeis)
     cout << "Dados da imagem escalas cinza" << endl;
@@ -188,14 +275,25 @@ void funcaoImagemEscalasCinza(Mat imagemEscalaCinza) {
     cout << "Vertices: " << grafo.numeroVertices << endl;
     cout << "Arestas: " << grafo.arestas.size() << endl;
 
-    // cria a estrutura que nos permite agrupar vertices
-    UnionFind uf(grafo.numeroVertices);
+    // chama a funcao de segmentacao
+    vector<int> rotulos = segmentarComQuaziFlatZones(grafo, lambda);
+
+    // verifica quantas regioes diferentes encontramos
+    int qtdRegioesDiferentes = contarDiferentes(rotulos);
+    cout << "Quantidade de regioes: " << qtdRegioesDiferentes << endl;
+
+    // Gera a imagem segmentada
+    Mat imagemSegmentada = visualizarRotulos(rotulos, imagemEscalaCinza.cols, imagemEscalaCinza.rows);
+    // Exibe a imagem segmentada
+    imshow("Imagem Colorida Segmentada", imagemSegmentada);
+    // Salva a imagem segmentada
+    imwrite("images/saida/segmentada_colorida.png", imagemSegmentada);
 
     int k = waitKey(0);
 }
 
 int main() {
-	string image_path = samples::findFile("images/gato.jpg");
+	string image_path = samples::findFile("images/gatoMeme.jpeg");
     Mat imagemColorida = imread(image_path, IMREAD_COLOR);
     Mat imagemEscalaCinza = imread(image_path, IMREAD_GRAYSCALE);
  
@@ -204,11 +302,16 @@ int main() {
         std::cout << "Could not read the image: " << image_path << std::endl;
         return 1;
     }
+
+    // 10 ficou bom para colorida
+    // 5 para preta e branco
+    double lambdaColorido = 10;
+    double lambdaPretoBranco = 5;
  
-    funcaoImagemColorida(imagemColorida);
+    funcaoImagemColorida(imagemColorida, lambdaColorido);
 
     cout << "+--------------------------+" << endl;
 
-    funcaoImagemEscalasCinza(imagemEscalaCinza);
+    funcaoImagemEscalasCinza(imagemEscalaCinza, lambdaPretoBranco);
 }
 
